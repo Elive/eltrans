@@ -46,7 +46,7 @@ ui_answer_check(){
     fi
 
     if [[ -z "$ui_user_answered" ]] ; then
-        $guitool --error --text="$( eval_gettext "Choose an entry from the list." )"
+        guitool error "$( eval_gettext "Choose an entry from the list." )"
         main
         exit
     fi
@@ -58,7 +58,7 @@ exit_error(){
     el_check_files "${logs_err}"
 
     el_error "$(cat "${logs_err}" )"
-    $guitool --error --text="Error: $(cat "${logs_err}" )"
+    guitool error "Error: $(cat "${logs_err}" )"
 
     if [[ -x "$(which languagetool)" ]] ; then
         killall languagetool 2>/dev/null || true
@@ -77,7 +77,7 @@ exit_ok(){
     message="$1"
 
     if [[ -n "$message" ]] ; then
-        $guitool --error --text="$message"
+        guitool error "$message"
     fi
 
     rm -f "${logs_err}" "$tempfile"* 2>/dev/null || true
@@ -157,7 +157,7 @@ dependencies_install(){
 
             package_dict="$( apt-cache search myspell-${_lang} | LC_ALL=C grep "^myspell" | LC_ALL=C grep -v "myspell-en-" )"
             if [[ -n "$package_dict" ]] ; then
-                ui_user_answered="$( echo "$package_dict" | $guitool --list --height=320 --width=420 --text="$( eval_gettext "Choose the appropriate dictionary package from this list." )" --column="$( eval_gettext "Package" )" || echo cancel )"
+                ui_user_answered="$( echo "$package_dict" | guitool --width=420 --height=320 list "$( eval_gettext "Choose the appropriate dictionary package from this list." )" --column="$( eval_gettext "Package" )" || echo cancel )"
             fi
 
             if [[ -n "$ui_user_answered" ]] && [[ "$ui_user_answered" != "cancel" ]] ; then
@@ -174,7 +174,7 @@ dependencies_install(){
     # install dependencies if any needed
     if [[ -n "${dependencies[@]}" ]] ; then
         el_explain 0 "installing dependencies: __${dependencies[@]}__"
-        $guitool --info --text="$( eval_gettext "A few packages need to be installed first:" )"" $( echo "${dependencies[@]}" | tr ' ' ',' | sed -e 's|,|, |g' -e 's|, $||g' )"
+        guitool info "$( eval_gettext "A few packages need to be installed first:" )"" $( echo "${dependencies[@]}" | tr ' ' ',' | sed -e 's|,|, |g' -e 's|, $||g' )"
         el_dependencies_install "${dependencies[@]}"
     fi
 
@@ -227,7 +227,7 @@ Important notes:
   - If the original message is just correct, you can recyclate it fastly pressing 'Ctrl + b'
 "
 
-    echo "$help_main" | $guitool --text-info --title="How to use eltrans" --width=540 --height=500 1>/dev/null &
+    echo "$help_main" | guitool --width=540 --height=500 --title="How to use eltrans" text 1>/dev/null &
 
     el_flag add instructions_show
 
@@ -245,12 +245,12 @@ preferences_edit(){
     pref_user_cached_v="$( cat "$preferences_f" | LC_ALL=C grep "username" | sed 's/^.*:://g' )"
     pref_pass_cached_v="$( cat "$preferences_f" | LC_ALL=C grep "password" | sed 's/^.*:://g' )"
 
-    #$guitool --info --text="$( eval_gettext "To collaborate with Elive making translations, you need to create yourself an account in https://www.elivecd.org/collaborate\n\nThanks a lot for your collaboration" )"
-    ui_user_answered="$( $guitool --entry --title="$( eval_gettext "Translator account for Elive" )" --text="$( eval_gettext "Enter your Elive translator account username" )" --entry-text="$pref_user_cached_v" || echo cancel )"
+    #guitool info "$( eval_gettext "To collaborate with Elive making translations, you need to create yourself an account in https://www.elivecd.org/collaborate\n\nThanks a lot for your collaboration" )"
+    ui_user_answered="$( guitool --title="$( eval_gettext "Translator account for Elive" )" entry "$( eval_gettext "Enter your Elive translator account username" )" "$pref_user_cached_v" || echo cancel )"
     ui_answer_check
     newuser="$ui_user_answered"
 
-    ui_user_answered="$( $guitool --password --title="$( eval_gettext "Translator account for Elive" )" --text="$( eval_gettext "Enter the password of your Elive translator account" )" || echo cancel )"
+    ui_user_answered="$( guitool --title="$( eval_gettext "Translator account for Elive" )" password "$( eval_gettext "Enter the password of your Elive translator account" )" || echo cancel )"
     ui_answer_check
     newpass="$ui_user_answered"
 
@@ -264,7 +264,7 @@ preferences_edit(){
 ############################################################################
 select_language(){
     local ui_user_answered
-    ui_user_answered="$( $guitool --entry --width=400 --entry-text="${LANG%%_*}" --title="$( eval_gettext "Choose the language to translate to" )" --text="$translated_message" || echo cancel )"
+    ui_user_answered="$( guitool --width=400 --title="$( eval_gettext "Choose the language to translate to" )" entry "$translated_message" "${LANG%%_*}" || echo cancel )"
 
     ui_answer_check
     language_user="$ui_user_answered"
@@ -276,10 +276,10 @@ select_language(){
 
     if [[ "$language_user" = "en" ]] ; then
         if ! el_flag check proofreading_warning_show ; then
-            #$guitool --info --text="$( eval_gettext "Thank you for collaborating in the proofreading of the messages. In your systray you can find a grammar checker tool. If you think that the spelling of the original messages is incorrect or not giving the right information to the user, feel free to improve them. If you do not understand what a message means, ask the developers." )"
-            $guitool --info --text="$( eval_gettext "IMPORTANT: The quality of automatic pre-translation heavily depends on the grammatical and syntactical accuracy, as well as the clarity of the English text. We use a special reverse-engineering method explained in the forum. By using the Google Translator website in reverse, examine the automated translation into a common language like Spanish or French. Modify it until the automated translation is correct, then use that revised English text in Eltrans. This process saves time for all translators and makes automated translations clearer and more understandable. More details on this technique are available in the forums." )"
+            #guitool info "$( eval_gettext "Thank you for collaborating in the proofreading of the messages. In your systray you can find a grammar checker tool. If you think that the spelling of the original messages is incorrect or not giving the right information to the user, feel free to improve them. If you do not understand what a message means, ask the developers." )"
+            guitool info "$( eval_gettext "IMPORTANT: The quality of automatic pre-translation heavily depends on the grammatical and syntactical accuracy, as well as the clarity of the English text. We use a special reverse-engineering method explained in the forum. By using the Google Translator website in reverse, examine the automated translation into a common language like Spanish or French. Modify it until the automated translation is correct, then use that revised English text in Eltrans. This process saves time for all translators and makes automated translations clearer and more understandable. More details on this technique are available in the forums." )"
 
-            if ! $guitool --question --text="$( eval_gettext "Do you already know the procedure for the English approvals method that we use?" )" ; then
+            if ! guitool question "$( eval_gettext "Do you already know the procedure for the English approvals method that we use?" )" ; then
                 web-launcher "https://forum.elivelinux.org/t/eltrans-how-to-improve-the-english-sentences-in-elive-proofreading/1055" &
             fi
 
@@ -309,13 +309,13 @@ translate_elive(){
 
     if ! el_check_dirs "$_tr_app_d" ; then
         translated_message="$( printf "$( eval_gettext "The directory %s does not exist." )" "${_tr_app_d}" )"
-        $guitool --warning --text="$translated_message"
+        guitool warning "$translated_message"
         translate_new
         exit 0
     fi
 
     if ! el_check_variables "tr_domain_v" ; then
-        $guitool --warning --text="$( printf "Domain value missing for the %s translation. Select another item to translate one." "${_tr_app_d}" )"
+        guitool warning "$( printf "Domain value missing for the %s translation. Select another item to translate one." "${_tr_app_d}" )"
         el_error "domain value missing for $_tr_app_d"
         translate_new
         exit 0
@@ -361,14 +361,14 @@ translate_elive(){
         if [[ "${language_user}" = "en" ]] ; then
             if ! echo "$pref_user_cached_v" | grep -qsiE "^(Thanatermesis|Cathe|triantares|TheTechRobo)$" ; then
 
-                $guitool --error --text="$( eval_gettext "Sorry! Translations need at least 85% of their original messages to be approved. This ensures message quality and adherence to our strict technique. More details are in our Forums." )"
+                guitool error "$( eval_gettext "Sorry! Translations need at least 85% of their original messages to be approved. This ensures message quality and adherence to our strict technique. More details are in our Forums." )"
                 # do not translate this one
                 return 0
             fi
         else
-            $guitool --warning --text="$( eval_gettext "Sorry! This translation is less than 85% approved; we need to wait for more messages approved, or our work might be lost. Meanwhile, choose another application to translate." )"
+            guitool warning "$( eval_gettext "Sorry! This translation is less than 85% approved; we need to wait for more messages approved, or our work might be lost. Meanwhile, choose another application to translate." )"
 
-            if $guitool --question --text="$( eval_gettext "If you are proficient in English and also know a common language, such as French or Spanish natively, you can help improve English sentences using our special reverse-engineering method. Would you like to learn more about it?" )" ; then
+            if guitool question "$( eval_gettext "If you are proficient in English and also know a common language, such as French or Spanish natively, you can help improve English sentences using our special reverse-engineering method. Would you like to learn more about it?" )" ; then
                 web-launcher "https://forum.elivelinux.org/t/eltrans-how-to-proofread-the-original-messages-of-elive/1055" &
             fi
 
@@ -386,9 +386,9 @@ translate_elive(){
     if [[ -n "$recent_changes_diffed" ]] ; then
         # only me? ignore...
         if [[ "$recent_changes_authors" != "${pref_user_cached_v}" ]] ; then
-            $guitool --warning --text="$( eval_gettext "The file that you want to translate has been modified in the last 24 hours by other collaborators. You should not worry about this message, this is only a notification to let you know that other translators recently worked on the same file, avoiding possible conflicts between versions translated.\n\nThese translators were:" ) ${recent_changes_authors// /, }"
+            guitool warning "$( eval_gettext "The file that you want to translate has been modified in the last 24 hours by other collaborators. You should not worry about this message, this is only a notification to let you know that other translators recently worked on the same file, avoiding possible conflicts between versions translated.\n\nThese translators were:" ) ${recent_changes_authors// /, }"
 
-            if ! $guitool --question --text="$( eval_gettext "Do you want to continue editing this translation? Otherwise, you can select another element to translate." )" ; then
+            if ! guitool question "$( eval_gettext "Do you want to continue editing this translation? Otherwise, you can select another element to translate." )" ; then
                 return 0
             fi
         fi
@@ -471,7 +471,7 @@ translation_elive_install(){
     svndiff="$( svn diff --non-interactive --username "$pref_user_cached_v" --password "$pref_pass_cached_v" | colors-remove | grep -vE "(^---|^\+\+\+|Creation-Date: |Project-Id-Version: |\"Language: |Content-Type: text/plain; |^#.*fuzzy|^#.*sh-format)" | grep -E "(^-|^\+)" || true )"
 
     if [[ -n "$svndiff" ]] ; then
-        if $guitool --question --text="$( eval_gettext "Install and use the translation in your system now? It's recommended to test your translations before sending them to Elive to ensure the application reads correctly and is consistent." )" ; then
+        if guitool question "$( eval_gettext "Install and use the translation in your system now? It's recommended to test your translations before sending them to Elive to ensure the application reads correctly and is consistent." )" ; then
 
             if ! [[ -d "/usr/share/locale/${_tr_lang%%.*}/LC_MESSAGES" ]] ; then
                 gksu "mkdir -p /usr/share/locale/${_tr_lang%%.*}/LC_MESSAGES"
@@ -482,9 +482,9 @@ translation_elive_install(){
 
             if gksu msgfmt "${_tr_app_d}/${_tr_po_f}" -o "/usr/share/locale/${_tr_lang%%.*}/LC_MESSAGES/${_tr_domain_v}.mo" ; then
                 is_translation_installed=1
-                $guitool --info --text="$( eval_gettext "The translation has been installed in your system. Make sure to close the translated application and run it again to see and verify the new modified messages." )"
+                guitool info "$( eval_gettext "The translation has been installed in your system. Make sure to close the translated application and run it again to see and verify the new modified messages." )"
             else
-                $guitool --error
+                guitool error "Error"
             fi
         fi
     fi
@@ -513,7 +513,7 @@ commit_changes_elive(){
         exit 1
     fi
 
-    if ! $guitool --question --title="Send translations" --text="$( eval_gettext "Sending your translation to Elive is automated, benefiting all users.\n\nIf you don't have an account, visit our forums for info.\n\nDon't delay sending your translations; others might be working on the same messages, which could lead to incompatible versions. We recommend sending every 30 minutes.\n\nOnly send grammatically correct messages. If they are not well-structured, consider revising the original English sentences first.\n\nSend translations now?" )" ; then
+    if ! guitool --title="Send translations" question "$( eval_gettext "Sending your translation to Elive is automated, benefiting all users.\n\nIf you don't have an account, visit our forums for info.\n\nDon't delay sending your translations; others might be working on the same messages, which could lead to incompatible versions. We recommend sending every 30 minutes.\n\nOnly send grammatically correct messages. If they are not well-structured, consider revising the original English sentences first.\n\nSend translations now?" )" ; then
         return 0
     fi
 
@@ -541,9 +541,9 @@ commit_changes_elive(){
     fi
 
     if [[ -s "${logs_err}" ]]; then
-        $guitool --info --text="$( eval_gettext "There are warnings or errors in your translation. Please read them carefully and try to fix the problem manually. A window with the details of these errors will have shown. The messages include the exact line number of where the issues were found." )"
+        guitool info "$( eval_gettext "There are warnings or errors in your translation. Please read them carefully and try to fix the problem manually. A window with the details of these errors will have shown. The messages include the exact line number of where the issues were found." )"
 
-        cat "${logs_err}" | $guitool --text-info --width=650 --height=400 &
+        cat "${logs_err}" | guitool --width=650 --height=400 text &
 
         scite "$_tr_po_f"
 
@@ -569,7 +569,7 @@ commit_changes_elive(){
 
     if ((is_blklist)) ; then
         $term -e bash -c "sleep 2"
-        $guitool --info --text="Translation sent sucessfully, Thanks a lot for your collaboration, it can be reviewed soon and included directly on Elive the next time."
+        guitool info "Translation sent sucessfully, Thanks a lot for your collaboration, it can be reviewed soon and included directly on Elive the next time."
 
     else
         cat > "${temp_script}" << EOF
@@ -587,10 +587,10 @@ fi
 
 if svn commit --non-interactive --username "$pref_user_cached_v" --password "$pref_pass_cached_v" -m "\${message_pre}:  |${_tr_domain_v}|  in  |${_tr_lang}|  by '$( awk -v var="$pref_user_cached_v" "BEGIN {print tolower(var)}" )'" 2>"${logs_err}" "${_tr_po_f}"  ; then
 
-    $guitool --info --text="$( eval_gettext "Translation sent successfully. Thank you for your collaboration. It will be examined soon to be included in Elive. You can see your translation on http://dev.elivecd.org/timeline, where you can also see other work made by the other collaborators. You can also see there who made a specific translation, look at the differences or recover an older translation if necessary." )" 1>/dev/null 2>&1
+    guitool info "$( eval_gettext "Translation sent successfully. Thank you for your collaboration. It will be examined soon to be included in Elive. You can see your translation on http://dev.elivecd.org/timeline, where you can also see other work made by the other collaborators. You can also see there who made a specific translation, look at the differences or recover an older translation if necessary." )" 1>/dev/null 2>&1
 
 else
-    $guitool --error --text="$message_error_sending_translations" 1>/dev/null 2>&1
+    guitool error "$message_error_sending_translations" 1>/dev/null 2>&1
 fi
 
 EOF
@@ -599,12 +599,12 @@ EOF
         rm -f "${temp_script}"
 
         if [[ -s "${logs_err}" ]]; then
-            cat "${logs_err}" | $guitool --text-info --width=650 --height=400
+            cat "${logs_err}" | guitool --width=650 --height=400 text
             rm -f "${logs_err}"
             # move translation for a possible review
             mkdir -p /tmp/translations-${USER}-$$/
             mv -f "${_tr_po_f}" /tmp/translations-${USER}-$$/
-            $guitool --warning --text="$( eval_gettext "Your conflicting translation has been deleted to allow downloading a new clean copy when running Eltrans again. If you wish to recover it manually or merge it using the Meld tool, you can find it in the directory:" ) /tmp/translations-${USER}-$$/"
+            guitool warning "$( eval_gettext "Your conflicting translation has been deleted to allow downloading a new clean copy when running Eltrans again. If you wish to recover it manually or merge it using the Meld tool, you can find it in the directory:" ) /tmp/translations-${USER}-$$/"
 
             exit
         fi
@@ -612,7 +612,7 @@ EOF
 
     # last message
     if ! el_flag check instructions_show_timeline ; then
-        if $guitool --question --text="$( eval_gettext "You can review your sent translation as well as the ones by other collaborators at:" ) http://dev.elivecd.org/timeline $( eval_gettext "View the history of translations in your web browser?" )" ; then
+        if guitool question "$( eval_gettext "You can review your sent translation as well as the ones by other collaborators at:" ) http://dev.elivecd.org/timeline $( eval_gettext "View the history of translations in your web browser?" )" ; then
             web-launcher "https://dev.elivecd.org/timeline" &
         fi
         el_flag add instructions_show_timeline
@@ -627,7 +627,7 @@ add_translations_dir_e17(){
     fi
 
     ## disabled
-    $guitool --error --text="Disabled feature, contact Thanatermesis to update it if needed"
+    guitool error "Disabled feature, contact Thanatermesis to update it if needed"
     exit 1
 
     mkdir -p "${translating_d}"
@@ -665,8 +665,8 @@ EOF
     rm -f "${temp_script}"
 
     if [[ -s "${logs_err}" ]]; then
-        $guitool --error --text="$( eval_gettext "We cannot download the translations. If you don't have a translator account, you need to request one from Thanatermesis. Contact him through the Elive website. If your account is valid, there might be issues with the server, and you should try again later." )"
-        cat "${logs_err}" | $guitool --text-info --width=650 --height=400
+        guitool error "$( eval_gettext "We cannot download the translations. If you don't have a translator account, you need to request one from Thanatermesis. Contact him through the Elive website. If your account is valid, there might be issues with the server, and you should try again later." )"
+        cat "${logs_err}" | guitool --width=650 --height=400 text
         rm -f "${logs_err}"
 
         preferences_edit
@@ -726,7 +726,7 @@ EOF
             local translated_message
             translated_message="$( printf "$( eval_gettext "IMPORTANT: An update to the file '%s' conflicted with your translated version. It was removed for Eltrans to function correctly. If you have an old translation you wish to keep, use the tool '%s' cautiously to compare and merge content. It's crucial to maintain the file structure and newline characters. Close Eltrans, run the command, then restart Eltrans and send your translation. The command is:" )" "${conflicted_file_f}" "meld" )\n\nmeld /tmp/${USER}-translations-eltrans ${translating_d}"
 
-            $guitool --warning --text="${translated_message}"
+            guitool warning "${translated_message}"
 
             unset conflicted_file_f
         fi
@@ -755,7 +755,7 @@ translate_e17_new_language(){
     cd "${translating_e17_d}"
 
 
-    ui_user_answered="$( $guitool --entry --entry-text="${LANG%%_*}" --title="$( eval_gettext "Choose the language to translate to" )" --text="$translated_message" || echo cancel )"
+    ui_user_answered="$( guitool --title="$( eval_gettext "Choose the language to translate to" )" entry "$translated_message" "${LANG%%_*}" || echo cancel )"
 
     ui_answer_check
     language_user="$ui_user_answered"
@@ -764,7 +764,7 @@ translate_e17_new_language(){
     dependencies_install "$language_user"
 
     if [[ -f "$translating_e17_worked_d/${language_user}.po" ]] ; then
-        ui_user_answered="$( $guitool --list --text="$( eval_gettext "Old translation detected. Select an option:" )" --column="" --column="$( eval_gettext "Option" )" 1 "$( eval_gettext "Edit a previously made translation" )" 2 "$( eval_gettext "Remove and create a new one" )" || echo cancel )"
+        ui_user_answered="$( guitool list "$( eval_gettext "Old translation detected. Select an option:" )" --column="" --column="$( eval_gettext "Option" )" 1 "$( eval_gettext "Edit a previously made translation" )" 2 "$( eval_gettext "Remove and create a new one" )" || echo cancel )"
         ui_answer_check
 
         case "$ui_user_answered" in
@@ -828,7 +828,7 @@ translate_e17_new_language(){
     #_translated_po="$1"
     #el_check_variables "_translated_po"
 
-    #if $guitool --question --text="$( eval_gettext "Do you want to try your translation now ?" )" ; then
+    #if guitool question "$( eval_gettext "Do you want to try your translation now ?" )" ; then
 
         #if ! [[ -d /usr/share/locale/${language_user%%.*}/LC_MESSAGES ]] ; then
             #gksu "mkdir -p /usr/share/locale/${language_user%%.*}/LC_MESSAGES"
@@ -863,8 +863,7 @@ verify_locale_supported(){
     el_check_variables "_function_extra|_tr_lang"
 
     if ! cat "/usr/share/i18n/SUPPORTED" | tr '.' ' ' | tr '@' ' ' | awk '{print $1}' | LC_ALL=C grep -q "${_tr_lang}"  ; then
-        $guitool --error --text="$( eval_gettext "The language you selected is not supported by your system. Choose one from the list:" )""
-        $( cat /usr/share/i18n/SUPPORTED | tr '.' ' ' | tr '@' ' ' | awk '{print $1}' | LC_ALL=C grep ${_tr_lang%%_*} )"
+        guitool error "$( eval_gettext "The language you selected is not supported by your system. Choose one from the list:" )\n$( cat /usr/share/i18n/SUPPORTED | tr '.' ' ' | tr '@' ' ' | awk '{print $1}' | LC_ALL=C grep ${_tr_lang%%_*} )"
 
         "$_function_extra"
     fi
@@ -874,7 +873,7 @@ clean_elive_dir(){
     el_debug
      local ui_user_answered
 
-     ui_user_answered="$( $guitool --list --width=640 --height=300 --text="$( eval_gettext "Choose this option to delete your translations directory or to revert to a previous revision state (necessary if you've sent incorrect translations)" )" --column="$( eval_gettext "Option" )" --column="$( eval_gettext "Description" )" "Purge" "$( eval_gettext "This option removes the entire directory of your translations." )" "Account" "$( eval_gettext "Reset your username and password settings" )" "Revert" "$( eval_gettext "This option lets you undo a faulty translation that you sent by mistake." )" || echo cancel )"
+     ui_user_answered="$( guitool --width=640 --height=300 list "$( eval_gettext "Choose this option to delete your translations directory or to revert to a previous revision state (necessary if you've sent incorrect translations)" )" --column="$( eval_gettext "Option" )" --column="$( eval_gettext "Description" )" "Purge" "$( eval_gettext "This option removes the entire directory of your translations." )" "Account" "$( eval_gettext "Reset your username and password settings" )" "Revert" "$( eval_gettext "This option lets you undo a faulty translation that you sent by mistake." )" || echo cancel )"
     ui_answer_check
 
     case "$ui_user_answered" in
@@ -887,7 +886,7 @@ clean_elive_dir(){
             local translated_message
             translated_message="$( printf "$( eval_gettext "You are about to remove your temporary directory of translations. This will remove all the translations you have not sent or backed up. If you wish, first back up your '%s' directory, then proceed." )" "$translating_elive_d" )"
 
-            if $guitool --question --text="Going to delete the directory '$translating_elive_d'. Continue?" ; then
+            if guitool question "Going to delete the directory '$translating_elive_d'. Continue?" ; then
                 rm -rf "$translating_elive_d"
             fi
 
@@ -898,7 +897,7 @@ clean_elive_dir(){
             local translated_message
             translated_message="$( printf "$( eval_gettext "If you made a wrong translation and sent it to Elive, correct your mistake as follows: First, go to '%s', log in, and click on '%s' to view the latest changes. Click on the revision number to see the actual changes visually. If incorrect, find a previous correct revision, click on '%s' to view previous changes. If correct, note the revision number for later use. Click the single file link in the left part of the %s details or find it in the '%s' tab. Ensure the revision number is correct, then at the page bottom, click on the link '%s'. After downloading, replace your local file (usually in %s) with this one and run the command from this directory:" ) " "https://dev.elivecd.org/" "timeline" "Previous Changeset" "changeset" "Browse source" "Download in Original Format" "$translating_elive_d" )"
 
-            $guitool --info --text="${translated_message} svn commit -m 'reverting to old version'."
+            guitool info "${translated_message} svn commit -m 'reverting to old version'."
 
             main
             ;;
@@ -947,24 +946,24 @@ count_messages_completed(){
 
                     # warn the user that a new translation is going to be created
                     if echo "$language_user" | grep "_" ; then
-                        $guitool --warning --text="$( eval_gettext "Warning: This is a new language translation that didn't exist previously. Note that a sublanguage or dialect should only be used when the main language is not compatible with the messages, such as when there's a requirement to use different sentences or meanings. It's always better to use the main language code, otherwise, fewer people will benefit from your translation." )"
+                        guitool warning "$( eval_gettext "Warning: This is a new language translation that didn't exist previously. Note that a sublanguage or dialect should only be used when the main language is not compatible with the messages, such as when there's a requirement to use different sentences or meanings. It's always better to use the main language code, otherwise, fewer people will benefit from your translation." )"
                     else
-                        $guitool --warning --text="$( eval_gettext "This is a new language that didn't exist prior to this translation. Let's Create a new template of translations for it now. Wohoo!" )"
+                        guitool warning "$( eval_gettext "This is a new language that didn't exist prior to this translation. Let's Create a new template of translations for it now. Wohoo!" )"
                     fi
 
-                    if $guitool --question --text="$( eval_gettext "First, confirm. Is the language identifier you entered correct for your translations?" ) '$language_user'" ; then
+                    if guitool question "$( eval_gettext "First, confirm. Is the language identifier you entered correct for your translations?" ) '$language_user'" ; then
                         cp -f "$( dirname "$_tr_po" )/default.pot" "$_tr_po"
                         el_debug "adding default english translation from 'default.pot':"
                         svn add "$_tr_po"
                         is_new_language_add_wanted=1
                     else
-                        $guitool --error --text="$( eval_gettext "Re-run Eltrans and select a different language." )"
+                        guitool error "$( eval_gettext "Re-run Eltrans and select a different language." )"
                         exit 1
                     fi
 
                 else
                     el_error "the '$language_user' language inserted by user doesn't seems to be a valid language identifier found in /etc/locale.gen"
-                    $guitool --error --text="$( eval_gettext "The selected language identifier doesn't seems to exist, if you think that this is an error in Eltrans tell us about it in the forums. Please run again Eltrans selecting a different language to translate." )"
+                    guitool error "$( eval_gettext "The selected language identifier doesn't seems to exist, if you think that this is an error in Eltrans tell us about it in the forums. Please run again Eltrans selecting a different language to translate." )"
                     exit 1
                 fi
             fi
@@ -1029,7 +1028,7 @@ translate_new(){
         #echo -e "$( eval_gettext "Basically, your Desktop and Graphical interface/system." )" >> "$tempfile"
 
         { echo 10 ; sleep 30 ; } \
-            | $guitool --progress --text="$( eval_gettext "Counting translated messages..." )" --pulsate --no-cancel &
+            | guitool progress "$( eval_gettext "Counting translated messages..." )" pulsate nocancel &
         pid_guitool_counting=$!
 
         for item_v in ${translating_d}/elive/*
@@ -1064,7 +1063,7 @@ translate_new(){
                 # checks
                 if [[ "${tr_version_v}" -gt "$eltrans_version_v" ]] ; then
                     if ! ((is_showed_message_upgrade)) ; then
-                        $guitool --error --text="$( eval_gettext "Some translations need a newer version of Eltrans. Please update Eltrans first; these translations won't appear until you do. Run the command:" ) 'apui eltrans'" &
+                        guitool error "$( eval_gettext "Some translations need a newer version of Eltrans. Please update Eltrans first; these translations won't appear until you do. Run the command:" ) 'apui eltrans'" &
                         is_showed_message_upgrade=1
                     fi
                     continue
@@ -1159,7 +1158,7 @@ translate_new(){
         kill "$pid_guitool_counting" 1>/dev/null 2>&1 || true
 
 
-        ui_user_answered="$( cat ${tempfile}_order_* | $guitool --list --width=840 --height=540 --title="$( eval_gettext "Choose an element." )" --text="$( eval_gettext "Choose the element you wish to translate or improve.\nThe elements listed first are the most needed; this order is intentional." )" --column="$( eval_gettext "Element" )" --column="$( eval_gettext "Phrases" )" --column="$( eval_gettext "Completed" )" --column="$( eval_gettext "Description" )" || echo cancel )"
+        ui_user_answered="$( cat ${tempfile}_order_* | guitool --width=840 --height=540 --title="$( eval_gettext "Choose an element." )" list "$( eval_gettext "Choose the element you wish to translate or improve.\nThe elements listed first are the most needed; this order is intentional." )" --column="$( eval_gettext "Element" )" --column="$( eval_gettext "Phrases" )" --column="$( eval_gettext "Completed" )" --column="$( eval_gettext "Description" )" || echo cancel )"
         ui_answer_check
 
         rm -f "$tempfile" ${tempfile}_order_* || true
@@ -1191,7 +1190,7 @@ main(){
     [[ -z "$term" ]] && term=urxvt
 
     if [[ -z "$term" ]] ; then
-        $guitool --error --text="ERROR: You need to have rxvt-unicode or xterm installed to use this application"
+        guitool error "ERROR: You need to have rxvt-unicode or xterm installed to use this application"
         exit 1
     fi
 
@@ -1205,7 +1204,7 @@ main(){
     #fi
 
     if [[ -f /etc/apt/apt.conf.d/01ubuntu ]] ; then
-        $guitool --error --text="Warning: This application doesn't work correctly in ubuntu"
+        guitool error "Warning: This application doesn't work correctly in ubuntu"
     fi
 
     # check version
@@ -1222,7 +1221,7 @@ main(){
 
     # check internet
     if ! el_verify_internet ; then
-        $guitool --error --text="$( eval_gettext "You need to have an internet connection to translate and to be able to send your translations." )"
+        guitool error "$( eval_gettext "You need to have an internet connection to translate and to be able to send your translations." )"
     fi
 
     # get account
@@ -1231,15 +1230,15 @@ main(){
     fi
 
     if ! [[ -n "$pref_pass_cached_v" ]] ; then
-        #$guitool --info --text="$( eval_gettext "You need an eltrans account in order to make translations, please create it first" )"
-        $guitool --warning --text="$( eval_gettext "To help translate Elive, you need to ask for an account. You can send an email to Thanatermesis to request it. Include in your email the language to which you want to translate, and the username and password you wish to use." )"
+        #guitool info "$( eval_gettext "You need an eltrans account in order to make translations, please create it first" )"
+        guitool warning "$( eval_gettext "To help translate Elive, you need to ask for an account. You can send an email to Thanatermesis to request it. Include in your email the language to which you want to translate, and the username and password you wish to use." )"
 
         #/etc/alternatives/x-www-browser "https://www.elivecd.org/collaborate" &
         #/etc/alternatives/x-www-browser "https://www.elivecd.org/contact" &
         web-launcher "https://www.elivecd.org/contact" &
         sleep 15
 
-        $guitool --info --text="$( eval_gettext "Enter your username and password after creating your account." )"
+        guitool info "$( eval_gettext "Enter your username and password after creating your account." )"
         preferences_edit
     fi
 
